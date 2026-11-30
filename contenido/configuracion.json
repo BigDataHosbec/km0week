@@ -14,7 +14,7 @@
   "dominio": "https://km0week.com",
   "gtm": "GTM-W8M2BK4F",
   "_ayuda_gtm": "Identificador de Google Tag Manager de la agencia (hoy solo carga el píxel de Meta). Si lo dejas vacío no se carga y su parte de la política de cookies desaparece. Nada se carga hasta que el visitante acepta.",
-  "ga4": "",
+  "ga4": "G-PYWFE3JGF9",
   "_ayuda_ga4": "Identificador de Google Analytics 4 de HOSBEC, del tipo G-XXXXXXXXXX. Es la medición de visitas propia, independiente de la agencia. Si GTM y GA4 están vacíos desaparecen el aviso de cookies y su política. Nada se carga hasta que el visitante acepta.",
   "_ayuda_cifras": "Las cifras de la portada (alojamientos, destinos, plazas y actividades) no se escriben: se cuentan solas a partir de la lista de alojamientos y de la agenda, tanto al compilar como en el navegador. Si no cuadran, lo que hay que corregir son los alojamientos o la agenda, no este archivo.",
   "paginasOcultas": [
