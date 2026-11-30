@@ -268,6 +268,14 @@ def revisar_configuracion():
         elif c.get("dominio") != dom:
             error(donde, "el dominio tiene espacios sobrantes al principio o "
                          "al final")
+    gtm = (c.get("gtm") or "").strip()
+    if gtm and not re.match(r"^GTM-[A-Z0-9]+$", gtm):
+        error(donde, "el identificador de Google Tag Manager debe ser del tipo "
+                     "GTM-XXXXXXX (o quedar vacío)")
+    ga4 = (c.get("ga4") or "").strip()
+    if ga4 and not re.match(r"^G-[A-Z0-9]+$", ga4):
+        error(donde, "el identificador de Google Analytics debe ser del tipo "
+                     "G-XXXXXXXXXX (o quedar vacío)")
     if "@" not in (c.get("emailContacto") or ""):
         error(donde, "el correo de contacto no parece un correo")
     if not (c.get("endpointFormularios") or "").endswith("/exec"):

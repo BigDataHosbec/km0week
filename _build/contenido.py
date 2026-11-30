@@ -53,6 +53,11 @@ FECHAS_VA = CONFIG["fechasTexto"]["va"]
 # Vaciar la lista las devuelve, sin tocar una línea de código.
 OCULTAS = set(CONFIG.get("paginasOcultas") or [])
 GTM = (CONFIG.get("gtm") or "").strip()
+# Google Analytics 4 propio de HOSBEC (identificador G-XXXXXXX). Va aparte del
+# GTM de la agencia: la medición de la web no depende de una cuenta ajena.
+GA4 = (CONFIG.get("ga4") or "").strip()
+# ¿Hay alguna medición? De esto dependen el aviso de cookies y su política.
+MEDIR = bool(GTM or GA4)
 
 
 def _entero(v):

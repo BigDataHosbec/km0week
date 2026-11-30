@@ -2675,11 +2675,15 @@ function pintarEdicion(){
       campo("c-dominio", "Dirección de la web", c.dominio,
             { pista: "Sin barra al final. Cambiarla sin más deja los enlaces " +
                      "de compartir apuntando a un sitio que no existe." }) +
-      campo("c-gtm", "Google Tag Manager", c.gtm || "",
-            { pista: "Identificador tipo <code>GTM-XXXXXXX</code>. Si lo dejas " +
-                     "vacío desaparecen la medición y el aviso de cookies, y la " +
-                     "política de cookies se reescribe sola. Nada se carga hasta " +
-                     "que el visitante acepta." }) +
+      campo("c-ga4", "Google Analytics 4 (HOSBEC)", c.ga4 || "",
+            { pista: "Identificador tipo <code>G-XXXXXXXXXX</code>, de la propiedad " +
+                     "de Analytics de HOSBEC. Es la medición de visitas propia. " +
+                     "Nada se carga hasta que el visitante acepta." }) +
+      campo("c-gtm", "Google Tag Manager (agencia)", c.gtm || "",
+            { pista: "Identificador tipo <code>GTM-XXXXXXX</code>. Hoy solo carga " +
+                     "el píxel de Meta de la agencia. Si GTM y Analytics quedan " +
+                     "vacíos desaparece el aviso de cookies, y la política de " +
+                     "cookies se reescribe sola." }) +
     '</div>';
 
   const mirarFechas = () => {
@@ -2752,6 +2756,7 @@ $("#guardar-edicion").addEventListener("click", async () => {
   c.tokenFormularios = val("c-token");
   c.dominio = val("c-dominio").replace(/\/$/, "");
   c.gtm = val("c-gtm").trim().toUpperCase();
+  c.ga4 = val("c-ga4").trim().toUpperCase();
 
   n.redes = {};
   REDES.forEach(r => { n.redes[r[0]] = val("c-red-" + r[0]); });
@@ -2769,6 +2774,8 @@ $("#guardar-edicion").addEventListener("click", async () => {
   if (!/^https:\/\//.test(c.dominio)) fallos.push("La dirección de la web debe empezar por https://");
   if (c.gtm && !/^GTM-[A-Z0-9]+$/.test(c.gtm))
     fallos.push("El identificador de Google Tag Manager debe ser del tipo GTM-XXXXXXX (o quedar vacío).");
+  if (c.ga4 && !/^G-[A-Z0-9]+$/.test(c.ga4))
+    fallos.push("El identificador de Google Analytics debe ser del tipo G-XXXXXXXXXX (o quedar vacío).");
   if (!n.menu.length) fallos.push("El menú no puede quedarse vacío.");
   if (fallos.length) {
     D.configuracion = antesC; D.navegacion = antesN;

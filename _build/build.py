@@ -63,6 +63,8 @@ PIE_COLS = [(c["titulo"]["es"], c["titulo"]["va"], _enlaces(c["enlaces"]))
 
 PIE_LEGAL = _enlaces(contenido.NAVEGACION["legal"])
 GTM = contenido.GTM
+GA4 = contenido.GA4
+MEDIR = contenido.MEDIR
 
 
 # ------------------------------------------------------------------- plantilla --
@@ -166,7 +168,7 @@ def pie(p):
         </ul>
       </div>"""
     legal = " · ".join('<a href="%s" data-va="%s">%s</a>' % (u, va, es) for u, es, va in PIE_LEGAL)
-    if GTM:
+    if MEDIR:
         # Retirar el permiso tiene que ser tan fácil como darlo.
         legal += (' · <button type="button" class="foot-consent" data-consent'
                   ' data-va="Preferencies de galetes">Preferencias de cookies</button>')
@@ -225,8 +227,8 @@ def pie(p):
 
 def scripts(p):
     extra = "".join('\n<script src="%s"></script>' % s for s in p.get("js", []))
-    # Sin identificador de GTM no hay nada que medir ni que consentir.
-    consent = '\n<script src="assets/js/consentimiento.js"></script>' if GTM else ""
+    # Sin GTM ni GA4 no hay nada que medir ni que consentir.
+    consent = '\n<script src="assets/js/consentimiento.js"></script>' if MEDIR else ""
     return f"""
 <script src="assets/js/data-alojamientos.js"></script>
 <script src="assets/js/isocrona.js"></script>
@@ -297,17 +299,27 @@ def cifras_al_dia(html):
 
 
 def sin_bloques_gtm(html):
-    """Resuelve los bloques @@SI-GTM@@ ... @@FIN-GTM@@.
+    """Resuelve los bloques condicionales de los textos legales.
 
-    La política de cookies describe una medición que solo existe si hay un
-    identificador de GTM configurado. Si mañana se vacía en el panel, el
-    aviso desaparece de la web: el texto legal tiene que desaparecer con él,
-    o la página pasaría a contar algo que ya no es verdad.
+    La política de cookies y la de privacidad describen una medición que solo
+    existe si está configurada. Si mañana se vacía un identificador en el
+    panel, lo que la web cuenta de él tiene que desaparecer a la vez, o la
+    página pasaría a contar algo que ya no es verdad.
+
+    Tres interruptores, cada uno con su @@SI-X@@ … @@FIN-SI-X@@ y su
+    @@NO-X@@ … @@FIN-NO-X@@:
+      GTM   → el contenedor de la agencia (y lo que carga: el píxel de Meta)
+      GA4   → el Google Analytics propio de HOSBEC
+      MEDIR → cualquiera de los dos (el aviso, el botón, la cookie técnica)
     """
-    dentro, fuera = ("SI-GTM", "NO-GTM") if GTM else ("NO-GTM", "SI-GTM")
-    html = re.sub(r"@@%s@@.*?@@FIN-%s@@\n?" % (fuera, fuera), "", html, flags=re.S)
-    html = html.replace("@@%s@@" % dentro, "")
-    return html.replace("@@FIN-%s@@\n" % dentro, "").replace("@@FIN-%s@@" % dentro, "")
+    for clave, activo in (("MEDIR", MEDIR), ("GTM", bool(GTM)), ("GA4", bool(GA4))):
+        dentro, fuera = (("SI-", "NO-") if activo else ("NO-", "SI-"))
+        dentro += clave
+        fuera += clave
+        html = re.sub(r"@@%s@@.*?@@FIN-%s@@\n?" % (fuera, fuera), "", html, flags=re.S)
+        html = html.replace("@@%s@@" % dentro, "")
+        html = html.replace("@@FIN-%s@@\n" % dentro, "").replace("@@FIN-%s@@" % dentro, "")
+    return html
 
 
 def sin_enlaces_ocultos(html):

@@ -10,29 +10,36 @@
         denegados. Así, si algún día se cargara una etiqueta antes de tiempo,
         ya nace sin permiso.
      2. Si no hay una decisión guardada, sale el aviso.
-     3. Solo al aceptar se inyecta Google Tag Manager. Si se rechaza, no se
+     3. Solo al aceptar se cargan las dos mediciones que haya configuradas:
+        el Google Analytics 4 propio de HOSBEC y el Google Tag Manager de la
+        agencia (que a su vez carga el píxel de Meta). Si se rechaza, no se
         carga nada y se recuerda la respuesta para no volver a preguntar.
 
    La decisión se guarda en el propio navegador (localStorage), nunca se envía
    a ningún sitio, y se puede cambiar desde el enlace del pie o desde la
    página de cookies.
 
-   El identificador de GTM sale de contenido/configuracion.json. Si se deja
-   vacío, este archivo no hace absolutamente nada: ni aviso, ni medición.
+   Los identificadores (ga4 y gtm) salen de contenido/configuracion.json. Si
+   los dos están vacíos, este archivo no hace absolutamente nada: ni aviso,
+   ni medición.
    =========================================================================== */
 (function () {
   "use strict";
 
   var CFG = (window.KM0 && window.KM0.CONFIG) || {};
   var GTM = (CFG.gtm || "").trim();
+  var GA4 = (CFG.ga4 || "").trim();
   var LLAVE = "km0-consentimiento";
 
   // --- los textos, en los dos idiomas ------------------------------------
   var T = {
     es: {
       titulo: "Queremos medir cómo va la campaña",
-      texto: "Usaríamos Google Analytics para medir las visitas a la campaña. " +
-             "Son cookies de terceros: sin tu permiso no se carga ninguna.",
+      texto: function (h) {
+        return "Usamos " + h + " para medir las visitas a la web y los resultados " +
+               "de la campaña. Son cookies de terceros: sin tu permiso no se carga ninguna.";
+      },
+      herr: { ga4: "Google Analytics", meta: "el píxel de Meta", y: " y " },
       mas: "Más detalle",
       si: "Aceptar",
       no: "Rechazar",
@@ -40,8 +47,11 @@
     },
     va: {
       titulo: "Volem mesurar com va la campanya",
-      texto: "Faríem servir Google Analytics per a mesurar les visites a la campanya. " +
-             "Són galetes de tercers: sense el teu permís no se'n carrega cap.",
+      texto: function (h) {
+        return "Fem servir " + h + " per a mesurar les visites a la web i els resultats " +
+               "de la campanya. Són galetes de tercers: sense el teu permís no se'n carrega cap.";
+      },
+      herr: { ga4: "Google Analytics", meta: "el píxel de Meta", y: " i " },
       mas: "Més detall",
       si: "Acceptar",
       no: "Rebutjar",
@@ -54,6 +64,14 @@
     return /^ca/.test(document.documentElement.lang || "") ? "va" : "es";
   }
   function t(k) { return (T[idioma()] || T.es)[k]; }
+
+  // «Google Analytics y el píxel de Meta», o solo lo que esté configurado.
+  function textoAviso() {
+    var h = t("herr"), lista = [];
+    if (GA4) lista.push(h.ga4);
+    if (GTM) lista.push(h.meta);
+    return t("texto")(lista.join(h.y));
+  }
 
   // --- la decisión guardada ----------------------------------------------
   function leer() {
@@ -77,10 +95,17 @@
     wait_for_update: 500
   });
 
-  // --- cargar GTM, solo cuando toca ---------------------------------------
+  // --- cargar la medición, solo cuando toca --------------------------------
+  function inyectar(src) {
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = src;
+    document.head.appendChild(s);
+  }
+
   var cargado = false;
-  function cargarGTM() {
-    if (cargado || !GTM) return;
+  function cargarMedicion() {
+    if (cargado || !(GTM || GA4)) return;
     cargado = true;
     gtag("consent", "update", {
       ad_storage: "granted",
@@ -89,11 +114,17 @@
       analytics_storage: "granted",
       personalization_storage: "granted"
     });
-    window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-    var s = document.createElement("script");
-    s.async = true;
-    s.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(GTM);
-    document.head.appendChild(s);
+    // Google Analytics 4 de HOSBEC: la medición de visitas propia.
+    if (GA4) {
+      gtag("js", new Date());
+      gtag("config", GA4);
+      inyectar("https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA4));
+    }
+    // Contenedor de la agencia (hoy: el píxel de Meta).
+    if (GTM) {
+      window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+      inyectar("https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(GTM));
+    }
   }
 
   // --- el aviso ------------------------------------------------------------
@@ -114,7 +145,7 @@
   function responder(v) {
     guardar(v);
     cerrar();
-    if (v === "si") cargarGTM();
+    if (v === "si") cargarMedicion();
   }
 
   function pintar() {
@@ -127,7 +158,7 @@
     caja.innerHTML =
       '<div class="consent-bd">' +
         '<h2 id="consent-tit">' + t("titulo") + "</h2>" +
-        "<p>" + t("texto") + " " +
+        "<p>" + textoAviso() + " " +
           '<a href="cookies.html">' + t("mas") + "</a>.</p>" +
       "</div>" +
       '<div class="consent-bt">' +
@@ -157,9 +188,9 @@
 
   function arrancar() {
     montarCambiar();
-    if (!GTM) return;              // sin identificador no hay nada que pedir
+    if (!(GTM || GA4)) return;     // sin identificadores no hay nada que pedir
     var d = leer();
-    if (d === "si") cargarGTM();
+    if (d === "si") cargarMedicion();
     else if (d !== "no") pintar();
   }
 
